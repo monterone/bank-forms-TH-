@@ -135,8 +135,9 @@ def companies(user=Depends(current_user)):
 # ============================================================
 
 @app.post("/import/rtf", status_code=201)
-async def import_rtf(file: UploadFile = File(...), name: str = "", user=Depends(admin_only)):
-    """Upload an RTF file (up to 5MB) to import as a reusable form template or data table."""
+async def import_rtf(file: UploadFile = File(...), name: str = "", base: str = "", user=Depends(admin_only)):
+    """Upload an RTF file (up to 5MB) to import as a reusable form template or data table.
+    base = name of a base form; a form made from the file then follows its look."""
     data = await file.read(MAX_RTF_BYTES + 1)      # never load more than the limit into memory
     if len(data) > MAX_RTF_BYTES:
         raise HTTPException(413, "File exceeds 5MB limit")
@@ -149,7 +150,11 @@ async def import_rtf(file: UploadFile = File(...), name: str = "", user=Depends(
     kind = found["kind"]
     plan = found["options"][kind]
     target_name = default_name(name) if name else default_name(file.filename or "import")
-    msg = apply_plan(kind, plan, None, target_name, user["name"], file.filename or "", data)
+    try:
+        msg = apply_plan(kind, plan, None, target_name, user["name"], file.filename or "", data,
+                         base.strip() or None)
+    except ValueError as e:                       # e.g. no such base form
+        raise HTTPException(422, str(e))
     return {"status": "success", "kind": kind, "target": target_name, "message": msg}
 
 @app.get("/tables")

@@ -14,3 +14,4 @@ pandas
 fastapi
 uvicorn
 python-multipart
+streamlit-sortables==0.3.1

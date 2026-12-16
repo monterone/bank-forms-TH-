@@ -17,6 +17,7 @@ import streamlit as st
 
 from db import count_custom_rows, count_custom_tables, search_custom_tables
 from documents import DATE_FORMAT
+from form_store import find_forms
 from form0 import format_cell
 from rtf_import import apply_plan, decide, default_name, hits, known_names, read_rtf
 from service import (CUSTOM_TYPES, add_rows, create_table, delete_table, get_table,
@@ -135,6 +136,13 @@ def show_rtf_import(user):
             st.caption(str(len(plan["rows"])) + " row(s), " + str(len(plan["headings"])) + " column(s)")
             adds = bool(table) and hits(plan["headings"], known_names(table)) * 2 >= len(plan["headings"])
 
+        base = None
+        if kind == "form":
+            base = st.selectbox("Base form (the new form takes its header, footer and table style)",
+                                [""] + find_forms("", 5000), format_func=lambda n: n or "None",
+                                key="rtf_base_" + key)
+            base = base or None
+
         name = ""
         if adds:
             st.info("The rows will automatically be added to the open table '" + table["name"] + "'.")
@@ -149,7 +157,7 @@ def show_rtf_import(user):
         if st.button(save_label, type="primary", key="rtf_go_" + key + kind):
             try:
                 message = apply_plan(kind, plan, table, name, user["name"],
-                                     upload.name, upload.getvalue())
+                                     upload.name, upload.getvalue(), base)
             except ValueError as e:
                 st.error(str(e))
                 return

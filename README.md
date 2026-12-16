@@ -26,13 +26,29 @@ python scripts/migrate.py         # database changes (see "Changing the database
 python scripts/load_logos.py      # company logos into the database
 python -m scripts.seed_demo       # demo customers + transactions (DELETES the old ones and all issued documents)
 python -m scripts.seed_forms      # the two starter forms (account_statement, balance_certificate)
+python -m scripts.seed_base       # the base form bank_base (the bank's look; other forms can follow it)
+python -m scripts.cleanup_forms    # shows practice forms that can go (add --yes to delete them)
 python scripts/seed_users.py admin admin     # asks for a password (min. 8 characters)
 python scripts/seed_users.py clerk clerk
 ```
 
-Known gap: `sql/setup.sql` only creates `customers` and `document_templates`. The other base
-tables (`companies`, `customers_v2`, `document_log`, `document_files`) were created by hand,
-so a database built from scratch is not scripted yet. The migrations upgrade an existing one.
+A database from scratch: make an empty one (`createdb bank_forms`), then run
+`python scripts/init_db.py`. It builds every table from `sql/schema.sql` and marks the files in
+`migrations/` as applied. It refuses to touch a database that already has tables. After that run
+the load_logos / seed_demo / seed_forms / seed_users lines above.
+
+## Tests
+
+```bash
+pytest                                   # logic tests, no database needed (database tests are skipped)
+createdb bank_forms_test                 # in Docker: docker exec sales_lab_db createdb -U <user> bank_forms_test
+PGDATABASE=bank_forms_test python scripts/init_db.py
+PGDATABASE=bank_forms_test pytest        # everything, including issuing documents and money
+```
+
+Database tests DELETE all rows first, so they only run when `PGDATABASE` ends in `_test`.
+Covered: layout and money formatting, totals, form validation, base forms, RTF import decisions,
+password hashing, balances, statement filters, document numbers (no gaps), issuing end to end.
 
 ## Run
 
@@ -72,7 +88,7 @@ uvicorn api:app --reload          # API docs and try-it page: http://localhost:8
 | Logic without a screen | `service.py` |
 | Fixed layout and file makers | `form0.py`, `documents.py` |
 | Reading and saving forms | `form_store.py`, `models.py`; saving uses the database function `create_form_version` |
-| Database changes | `migrations/` |
+| Database changes | `migrations/` (`scripts/migrate.py` runs them) |
 
 Saving a form never overwrites: it adds a new version. The newest version is the one used.
 
@@ -98,6 +114,13 @@ row numbers, columns to add up). Column types: text, date, money, number.
   `service.py` plus a widget in `app.py`), a new form kind in the popup (`KINDS` and
   `build_definition` in `form_store.py`), a change of the layout (`form0.py`).
 
+## Base forms
+
+A form can say `"extends": "base_form"` and then follows that form's header, footer, `show_table`
+and `table_style` (its own values win). Saving the base changes every form that extends it. Title,
+inputs, query, columns and text stay per form. Pick the base in the "New form" popup or type
+`extends` in the recipe JSON.
+
 ## Adding things
 
 - **New form:** type a name on the page, answer the popup.
@@ -108,7 +131,7 @@ row numbers, columns to add up). Column types: text, date, money, number.
 
 ## Changing the database
 
-Add the next file in `migrations/` (for example `007_city.sql`) and run
+Add the next file in `migrations/` (for example `010_city.sql`; use the next free number) and run
 `python scripts/migrate.py`. Each file runs once, in one transaction; if it fails, nothing from
 it is saved. The runner uses the same database as the app. Rule: the date column
 (`created_at`, `tx_date`, `applied_at`) is the last column of a table. `migrate.py` moves it back
@@ -161,3 +184,10 @@ back.
 
 A real bank deployment also needs: a server with HTTPS, access to customers per user, approval
 of documents by a second person, encrypted backups and a security review.
+
+## Looking at the data in pgAdmin
+
+Two read-only views (migration 009): `v_form_versions` (every form version, its base, how many
+documents it issued) and `v_issued_documents` (number, customer, company, form + version, base +
+version, saved formats). pgAdmin: Schemas > public > Views > right-click > View/Edit Data > All Rows.
+An issued document logs the base form version it followed (`base_name`, `base_version`).

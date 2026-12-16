@@ -22,7 +22,7 @@ from db import (_like, add_custom_rows, create_custom_table, delete_custom_table
 from documents import DATE_FORMAT, DEFAULT_CURRENCY, money_cur
 from form0 import (COLUMN_TYPES, FORMATS, build_doc, format_value, generate, table_style,
                    unfilled_placeholders)
-from form_store import list_versions, load_form, save_form
+from form_store import base_of, list_versions, load_form, save_form, check_base, without_inherited
 
 SQL_DIR = Path(__file__).parent / "sql" / "queries"     # only files in here can be a form's query
 MAX_TABLE_ROWS = 5000                                    # bigger documents: narrow the period or filters
@@ -157,9 +157,10 @@ def issue(form_name, version, data, username):
         raise ValueError("Not filled: " + ", ".join("{{" + m + "}}" for m in missing)
                          + ". The form's query must return a column with that name.")
     formats = available_formats(form)
+    base_name, base_version = base_of(form)
     doc_no = issue_document(form_name, version, params,
                             lambda no: make_files(form, values, col_names, rows, no, formats),
-                            username)
+                            username, base_name, base_version)
     return doc_no, formats
 
 # ============================================================
@@ -216,6 +217,9 @@ def save_new_form_version(name, definition, username):
     if not NAME_RE.fullmatch(name):
         raise ValueError("Form name: only a-z, 0-9 and _")
     validate_definition(definition)
+    if definition.get("extends"):
+        check_base(name, str(definition["extends"]))
+        definition = without_inherited(definition)       # keep following the base form
     version = save_form(name, definition)
     log_audit(username, "edit_form", None, name + " v" + str(version))
     return version

@@ -192,17 +192,20 @@ def get_transactions_between(customer_id, date_from, date_to, tx_types=None,
 # 7. ISSUED DOCUMENTS
 # ============================================================
 
-def issue_document(form_name, form_version, params, make_files, username):
+def issue_document(form_name, form_version, params, make_files, username,
+                   base_name=None, base_version=None):
     """Number + files + log + audit in ONE transaction: if anything fails,
     nothing is saved and the number is given back (no gaps).
-    make_files(doc_no) must return {"PDF": bytes, ...}."""
+    make_files(doc_no) must return {"PDF": bytes, ...}.
+    base_name / base_version = the base form the document followed (None if it had none)."""
     with get_connection() as conn:
         doc_no = conn.execute(load("doc_no_next")).fetchone()[0]
         files = make_files(doc_no)
         conn.execute(load("doc_log_insert"),
                      {"doc_no": doc_no, "form_name": form_name, "form_version": form_version,
                       "customer_id": params.get("customer_id"),
-                      "params": json.dumps(params, default=str), "issued_by": username})
+                      "params": json.dumps(params, default=str), "issued_by": username,
+                      "base_name": base_name, "base_version": base_version})
         for fmt, data in files.items():
             conn.execute(load("doc_file_insert"), {"doc_no": doc_no, "fmt": fmt, "data": data})
         conn.execute(load("audit_insert"),
@@ -211,7 +214,8 @@ def issue_document(form_name, form_version, params, make_files, username):
     return doc_no
 
 def search_issued(term="", limit=50):
-    """Return (doc_no, form_name, form_version, customer_id, created_at, issued_by), newest first."""
+    """Return (doc_no, form_name, form_version, customer_id, created_at, issued_by,
+    base_name, base_version), newest first."""
     term = term.strip()
     return _fetchall(load("issued_search"),
                      {"term": term, "pattern": _like(term), "limit": limit})

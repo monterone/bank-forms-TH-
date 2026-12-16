@@ -24,6 +24,10 @@ from models import engine, DocumentTemplate
 KINDS = ["Account statement", "Balance certificate", "Customer letter",
          "Reference letter", "Transaction receipt"]
 
+# A form can say "extends": "<base form>" and then follows that form's look.
+INHERITED_KEYS = ("header", "footer", "show_table", "table_style")
+MERGED_KEYS = ("header", "footer", "table_style")      # dicts: set key by key, not all or nothing
+
 COLUMN_OPTIONS = {
     "Date": {"field": "tx_date", "label": "Date", "type": "date", "width": 1},
     "Type": {"field": "tx_type", "label": "Type", "type": "text", "width": 1},
@@ -55,8 +59,8 @@ def form_exists(name):
         return s.scalar(select(func.count()).select_from(DocumentTemplate)
                         .where(DocumentTemplate.name == name)) > 0
 
-def load_form(name, version=None):
-    """Newest version, or a specific one."""
+def _load_raw(name, version=None):
+    """The recipe exactly as stored (a form with a base only holds what it changes)."""
     with Session(engine) as s:
         q = select(DocumentTemplate).where(DocumentTemplate.name == name)
         if version is not None:
@@ -64,7 +68,64 @@ def load_form(name, version=None):
         row = s.scalars(q.order_by(DocumentTemplate.version.desc()).limit(1)).first()
         if row is None:
             raise ValueError("Template " + name + " not found")
-        return fix(row.definition)
+        return row.definition
+
+def _resolve(definition, seen):
+    """Fill in the look (header, footer, table style) from the base form, if there is one.
+    What the form sets itself wins. The base's newest version is used, so a change to the
+    base shows up in every form that extends it."""
+    base_name = definition.get("extends")
+    if not base_name:
+        return dict(definition)
+    if base_name in seen:
+        raise ValueError("Base forms go in a circle: " + " -> ".join(seen + [base_name]))
+    base = _resolve(_load_raw(base_name), seen + [base_name])
+    merged = dict(definition)
+    for key in INHERITED_KEYS:
+        if key in MERGED_KEYS and isinstance(base.get(key), dict):
+            merged[key] = {**base[key], **definition.get(key, {})}
+        elif key not in definition and key in base:
+            merged[key] = base[key]
+    return merged
+
+def load_form(name, version=None):
+    """Newest version, or a specific one. With the look of its base form filled in."""
+    return fix(_resolve(_load_raw(name, version), [name]))
+
+def base_of(definition):
+    """(base name, its newest version) for a form with a base, else (None, None).
+    This is what an issued document is logged with."""
+    name = definition.get("extends")
+    if not name:
+        return None, None
+    return name, list_versions(name)[0]
+
+def without_inherited(definition):
+    """The recipe as it should be stored: parts that are the same as in the base form are
+    left out, so the form keeps following the base. Not a form with a base: unchanged."""
+    base_name = definition.get("extends")
+    if not base_name:
+        return definition
+    base = _resolve(_load_raw(base_name), [base_name])
+    slim = dict(definition)
+    for key in INHERITED_KEYS:
+        if key not in slim:
+            continue
+        if key in MERGED_KEYS and isinstance(slim[key], dict) and isinstance(base.get(key), dict):
+            slim[key] = {k: v for k, v in slim[key].items() if base[key].get(k) != v or k not in base[key]}
+            if not slim[key]:
+                del slim[key]
+        elif slim[key] == base.get(key):
+            del slim[key]
+    return slim
+
+def check_base(name, base_name):
+    """Raise ValueError if base_name cannot be the base of the form called name."""
+    if base_name == name:
+        raise ValueError("A form cannot be its own base")
+    if not form_exists(base_name):
+        raise ValueError("No base form named '" + str(base_name) + "'")
+    _resolve({"extends": base_name}, [name])        # raises if the bases go in a circle
 
 def list_versions(name):
     """All version numbers of a form, newest first."""
@@ -88,7 +149,7 @@ def default_form(name):
 # 4. BUILD A NEW RECIPE (popup)
 # ============================================================
 
-def build_definition(kind, title, extra, cols):
+def build_definition(kind, title, extra, cols, base=None):
     """Make a form recipe from what the user chose in the popup."""
     extra_lines = [x.strip() for x in extra.splitlines() if x.strip()]
     if kind == "Account statement":
@@ -126,4 +187,6 @@ def build_definition(kind, title, extra, cols):
                       "Company: {{company_name}}."] + extra_lines
     if paragraphs:
         d["paragraphs"] = paragraphs
+    if base:
+        d["extends"] = base
     return d

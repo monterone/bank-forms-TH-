@@ -9,56 +9,14 @@ Used by db.py, form_store.py and rtf_import.py.
 # 1. THE FONITECH MAP
 # ============================================================
 
-FONITECH_MAP = {
-    # Uppercase Armenian
-    "²": "Ա",
-    "´": "Բ",
-    "º": "Ե",
-    "Ü": "Ն",
+# ArmSCII-8 layout: from code 0xB2 the letters come in pairs (Ա ա, Բ բ ... Ֆ ֆ)
+FONITECH_MAP = {}
+for i in range(38):
+    FONITECH_MAP[chr(0xB2 + 2 * i)] = chr(0x531 + i)    # uppercase
+    FONITECH_MAP[chr(0xB3 + 2 * i)] = chr(0x561 + i)    # lowercase
 
-    # Lowercase Armenian
-    "³": "ա",
-    "µ": "բ",
-    "·": "գ",
-    "¹": "դ",
-    "»": "ե",
-    "½": "զ",
-    "¨": "և",
-    "Á": "ը",
-    "Ã": "թ",
-    "Å": "ժ",
-    "Ç": "ի",
-    "É": "լ",
-    "Ù": "մ",
-    "Ý": "ն",
-    "á": "ո",
-    "å": "պ",
-    "ñ": "ր",
-    "ë": "ս",
-    "ï": "տ",
-    "õ": "ւ",
-    "¿": "է",
-    "û": "օ",
-    "ý": "ֆ",
-    "ù": "ք",
-    "Õ": "ղ",
-    "Í": "ծ",
-    "Ï": "կ",
-    "Ñ": "հ",
-    "×": "ճ",
-    "ß": "շ",
-    "é": "ռ",
-    "í": "վ",
-    "ó": "ց",
-    "Ë": "խ",
-
-    # Additional characters found in your sample
-    "Û": "յ",
-    "Ó": "Ձ",
-    "÷": "փ",
-    "£": "։",
-    "«": ",",
-}
+# Signs
+FONITECH_MAP.update({"¨": "և", "£": "։", "«": ","})
 
 # ============================================================
 # 2. CONVERT

@@ -42,16 +42,21 @@ def move_dates_last(conn):
             "SELECT pg_get_indexdef(indexrelid) FROM pg_index WHERE indrelid = %s::regclass "
             "AND NOT indisprimary AND %s = ANY(SELECT attname FROM pg_attribute WHERE attrelid = indrelid "
             "AND attnum = ANY(indkey::int2[]))", (table, col))]
-        conn.execute("ALTER TABLE " + table + " ADD COLUMN tmp_col " + kind)
-        conn.execute("UPDATE " + table + " SET tmp_col = " + col)
-        conn.execute("ALTER TABLE " + table + " DROP COLUMN " + col)
-        conn.execute("ALTER TABLE " + table + " RENAME COLUMN tmp_col TO " + col)
-        if default:
-            conn.execute("ALTER TABLE " + table + " ALTER COLUMN " + col + " SET DEFAULT " + default)
-        if notnull:
-            conn.execute("ALTER TABLE " + table + " ALTER COLUMN " + col + " SET NOT NULL")
-        for sql in indexes:
-            conn.execute(sql)
+        try:
+            with conn.transaction():            # own savepoint: a failure here undoes only this column
+                conn.execute("ALTER TABLE " + table + " ADD COLUMN tmp_col " + kind)
+                conn.execute("UPDATE " + table + " SET tmp_col = " + col)
+                conn.execute("ALTER TABLE " + table + " DROP COLUMN " + col)
+                conn.execute("ALTER TABLE " + table + " RENAME COLUMN tmp_col TO " + col)
+                if default:
+                    conn.execute("ALTER TABLE " + table + " ALTER COLUMN " + col + " SET DEFAULT " + default)
+                if notnull:
+                    conn.execute("ALTER TABLE " + table + " ALTER COLUMN " + col + " SET NOT NULL")
+                for sql in indexes:
+                    conn.execute(sql)
+        except psycopg.errors.DependentObjectsStillExist:
+            print("  left   ", table + "." + col, "(a view uses it, so it stays where it is)")
+            continue
         print("  moved", table + "." + col, "to the end")
 
 def main():

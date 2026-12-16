@@ -19,7 +19,7 @@ import re
 
 import pypandoc
 
-from armenian_encoding import fix
+from armenian_encoding import fix, fonitech_to_unicode, looks_fonitech
 from db import get_custom_table, save_rtf_file
 import service
 from service import cell_value
@@ -30,6 +30,7 @@ PLACEHOLDER = re.compile(r"\{\{\s*\w+\s*\}\}")
 LABEL_VALUE = re.compile(r"^\s*([^:]{1,60}?)\s*:\s*(.+?)\s*$")
 TITLE_MAX = 80
 MAX_FILE_BYTES = 5 * 1024 * 1024
+SHORT_WORDS = {"Ç", "¨", "¿"}           # one-letter old-font words: ի, և, է
 
 # ============================================================
 # 2. READ THE FILE (pandoc turns the RTF into a tree; we take the text out of it)
@@ -37,7 +38,17 @@ MAX_FILE_BYTES = 5 * 1024 * 1024
 
 def fix_text(text):
     """Old Armenian -> Unicode, word by word, so one line can hold Armenian and Latin words."""
-    return re.sub(r"\S+", lambda m: fix(m.group()), text)
+    # join the two halves of rare characters (emoji etc.) that RTF stores separately
+    text = text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+    old_font = any(looks_fonitech(w) for w in text.split())
+
+    def convert(m):
+        word = m.group()
+        if old_font and word.rstrip("£«,.:;") in SHORT_WORDS:
+            return fonitech_to_unicode(word)
+        return fix(word)
+
+    return re.sub(r"\S+", convert, text)
 
 def inline_text(items):
     out = []
@@ -150,7 +161,8 @@ def _parse_rtf_direct(text):
                             if val < 0:
                                 val += 65536
                             (cell_buf if in_cell else para_buf).append(chr(val))
-                            i += uc_skip
+                            for _ in range(uc_skip):      # a \'xx fallback is 4 characters, but counts as 1
+                                i += 4 if text.startswith("\\'", i) else 1
                         elif word in ("par", "line"):
                             if in_cell:
                                 cell_buf.append("\n")
@@ -326,16 +338,17 @@ def guess_type(values):
 def default_name(filename):
     return slug(re.sub(r"\.rtf$", "", filename, flags=re.I), "rtf_import")
 
-def apply_plan(kind, plan, table, name, username, filename="", data=None):
+def apply_plan(kind, plan, table, name, username, filename="", data=None, base=None):
     """Save what the file holds, and keep the original RTF (data) in rtf_imports.
     Returns a message. ValueError if something is wrong.
-    table = the open table (dict from get_table) or None; name = new table/form name."""
-    message, target = save_plan(kind, plan, table, name, username)
+    table = the open table (dict from get_table) or None; name = new table/form name.
+    base = name of a base form (only for kind "form"): the new form follows its look."""
+    message, target = save_plan(kind, plan, table, name, username, base)
     if data is not None:
         save_rtf_file(filename or target + ".rtf", kind, target, data, username)
     return message
 
-def save_plan(kind, plan, table, name, username):
+def save_plan(kind, plan, table, name, username, base=None):
     """Save the content. Returns (message, name of the table or form it went into)."""
     if kind == "form":
         placeholders = plan.get("placeholders", [])
@@ -355,8 +368,12 @@ def save_plan(kind, plan, table, name, username):
             "paragraphs": plan["paragraphs"],
             "placeholders": placeholders,
         }
+        if base:
+            definition["extends"] = base          # service checks it and stores only what differs
         version = service.save_new_form_version(name, definition, username)
         msg = "Form '" + name + "' saved as version " + str(version) + "."
+        if base:
+            msg += " Follows the look of '" + base + "'."
         if placeholders:
             msg += " Found " + str(len(placeholders)) + " placeholder(s): " + ", ".join("{{" + p + "}}" for p in placeholders)
         return msg, name

@@ -27,12 +27,7 @@ from service import (MAX_TABLE_ROWS, columns_from_rows, fetch_rows, TX_TYPES, as
 from ui import require_login, current_user, show_error, table_fields, fields_help
 
 # ============================================================
-# 2. CONSTANTS
-# ============================================================
-
-
-# ============================================================
-# 3. INPUTS (each returns (values, params))
+# 2. INPUTS (each returns (values, params))
 #    values = texts for {{placeholders}} in the template
 #    params = parameters for the SQL query
 # ============================================================
@@ -113,13 +108,16 @@ INPUTS = {"customer": input_customer,
           "transaction": input_transaction}
 
 # ============================================================
-# 4. FORM ADMIN (admin only)
+# 3. FORM ADMIN (admin only)
 # ============================================================
 
 @st.dialog("New form")
 def new_form_dialog(name):
     kind = st.selectbox("What should it contain?", KINDS)
     title = st.text_input("Title", value=name.replace("_", " ").capitalize())
+    base = st.selectbox("Base form (takes its header, footer and table style)",
+                        [""] + find_forms("", 5000),
+                        format_func=lambda n: n or "None")
     cols = []
     extra = ""
     if kind == "Account statement":
@@ -132,7 +130,7 @@ def new_form_dialog(name):
         elif kind == "Account statement" and not cols:
             st.error("Pick at least one column")
         else:
-            save_form(name, build_definition(kind, title.strip(), extra, cols))
+            save_form(name, build_definition(kind, title.strip(), extra, cols, base or None))
             log_audit(current_user()["name"], "create_form", None, name)
             st.session_state["created"] = name
             st.session_state["clear_name"] = True
@@ -217,7 +215,7 @@ def edit_section(user, name, version, form):
         st.rerun()
 
 # ============================================================
-# 5. MAKE DOCUMENT TAB
+# 4. MAKE DOCUMENT TAB
 # ============================================================
 
 def make_page(user):
@@ -292,7 +290,7 @@ def make_page(user):
         show_error("Could not make the document.", e)
 
 # ============================================================
-# 6. ISSUED DOCUMENTS TAB
+# 5. ISSUED DOCUMENTS TAB
 # ============================================================
 
 def issued_page(user):
@@ -305,6 +303,7 @@ def issued_page(user):
         return
     local = ZoneInfo(TIMEZONE)
     st.dataframe([{"Number": r[0], "Form": r[1], "Version": r[2], "Customer": r[3],
+                   "Base": (r[6] + " v" + str(r[7])) if r[6] else "",
                    "Issued": r[4].astimezone(local).strftime("%d/%m/%Y %H:%M"),
                    "By": r[5]}
                   for r in rows], hide_index=True, width="stretch")
@@ -322,7 +321,7 @@ def issued_page(user):
                             args=(user["name"], "download", None, chosen + " " + fmt))
 
 # ============================================================
-# 7. MAIN
+# 6. MAIN
 # ============================================================
 
 def main():
