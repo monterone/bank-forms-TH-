@@ -1,0 +1,145 @@
+<!doctype html><meta charset="utf-8"><style>
+body{margin:0;font:14px sans-serif;background:#fff;color:#111}#w{display:flex;gap:10px}#p{width:200px;height:var(--h,600px);overflow:auto}
+#e{flex:1;height:var(--h,600px);box-sizing:border-box;overflow:auto;border:1px solid #bbb;border-radius:6px;padding:14px;font-size:15px}
+.z{border:2px dashed #cbd5e1;border-radius:6px;padding:6px 10px;min-height:34px;margin-bottom:10px}#b{min-height:360px}#big{display:block;margin:6px 0 0 auto;font-size:18px;cursor:pointer}.cap{font:11px sans-serif;color:#64748b}table{border-collapse:collapse;width:100%}td{border:1px solid #888;padding:4px}
+.i,[data-field]{display:inline-block;padding:1px 8px;margin:1px;border-radius:5px;background:#dbeafe;border:1px solid #60a5fa;cursor:grab;user-select:none}
+.i{display:block;margin-bottom:4px}.tb{background:#dcfce7;border-color:#4ade80}.f{background:#fef9c3;border-color:#facc15}h4{margin:8px 0 4px}button{margin:0 2px 6px 0;padding:4px 6px;font-size:12px}#p{width:270px;overscroll-behavior:contain;font-size:12px}#e{overscroll-behavior:contain}
+.blocks{display:grid;grid-template-columns:1fr 1fr;gap:4px}.blocks .i{margin:0}.i{padding:1px 6px}h4{margin:4px 0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:transparent}body.dark{color:#e5e7eb}
+#bar{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:5px 5px 0;margin-bottom:8px}
+#bar button{background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:6px;cursor:pointer}#bar button:hover{background:#eff6ff;border-color:#60a5fa}
+#e{background:#eef2f7;border:0;border-radius:10px;color:#111}
+.z{background:#fff;border:1px solid #e2e8f0;box-shadow:0 1px 4px #0f172a1a;padding:12px 28px}.z:focus{outline:2px solid #60a5fa}
+.z:empty::before{content:var(--ph,"Գրեք այստեղ կամ քաշեք բլոկ…");color:#94a3b8}
+.cap{font-weight:600;letter-spacing:.04em;margin:2px 4px}
+.blocks .i{border-radius:8px;padding:5px 8px;color:#111}.blocks code{display:block;font-size:10px;color:#92400e}
+.i{border-radius:8px;color:#111}.i:hover{filter:brightness(.96)}h4{text-transform:uppercase;font-size:11px;opacity:.7}
+#side{width:270px;display:flex;flex-direction:column;gap:6px}#p{width:auto;height:calc(var(--h,600px) - 78px);background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:6px 8px;box-sizing:border-box;color:#0f172a}
+#q{height:34px;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:0 10px;font-size:13px}#q:focus{outline:2px solid #60a5fa}
+#p .i:not(.f){background:#fff;border:1px solid #e2e8f0;border-left:4px solid #60a5fa;padding:5px 8px}#p .i.tb:not(.f){border-left-color:#4ade80}
+.no{display:inline-block;min-width:22px;margin-right:6px;border-radius:5px;background:#dbeafe;text-align:center;font-weight:600}
+#w{position:relative}#showall{height:32px;border-radius:8px;border:1px solid #60a5fa;background:#eff6ff;color:#0f172a;cursor:pointer;margin:0}
+#all{display:none;position:absolute;inset:0;overflow:auto;background:#fff;color:#0f172a;border-radius:10px;padding:14px;z-index:5;font-size:19px}
+#all table{margin-top:8px}#all td,#all th{padding:10px 16px;text-align:left}#all tr:hover{background:#eff6ff;cursor:pointer}</style>
+<div id="bar"></div><div id="w"><div id="all"></div><div id="side"><input id="q" placeholder="Անուն կամ համար…"><button id="showall">Բոլոր ինդեքսները</button><div id="p"></div></div><div id="e"><div class="cap">HEADER — ամեն էջի վերևում</div><div id="h" class="z" contenteditable="true" data-gramm="false" data-gramm_editor="false"></div><div class="cap">ՀԻՄՆԱԿԱՆ ՏԵՔՍՏ</div><div id="b" class="z" contenteditable="true" data-gramm="false" data-gramm_editor="false"></div><div class="cap">FOOTER — ամեն էջի ներքևում</div><div id="f" class="z" contenteditable="true" data-gramm="false" data-gramm_editor="false"></div></div></div>
+<script>
+let LANG="";
+const EN={"Բլոկներ": "Blocks", "Այս ձևում": "In this form", "Գտնված": "Found", "Ամենաշատ օգտագործվող": "Most used", "Իմ ձևերը": "My forms", "Վերնագիր էջի": "Page header", "Ստորին մաս": "Page footer", "Ստորագրություն": "Signature", "Կնիքի տեղ": "Stamp place", "Ｔ Վերնագիր": "Ｔ Title", "Ամսաթիվ": "Date", "Հասցեատեր": "Addressee", "― Գիծ": "― Line", "＋ Ինդեքս": "＋ Field", "Աղյուսակ": "Table", "⊞ Նոր աղյուսակ": "⊞ New table", "+ Տող": "+ Row", "+ Սյուն": "+ Column", "− Տող": "− Row", "− Սյուն": "− Column", "Բոլոր ինդեքսները": "All fields", "Անուն կամ համար…": "Name or number…", "Գրեք այստեղ կամ քաշեք բլոկ…": "Type here or drag a block…", "HEADER — ամեն էջի վերևում": "HEADER — top of every page", "ՀԻՄՆԱԿԱՆ ՏԵՔՍՏ": "MAIN TEXT", "FOOTER — ամեն էջի ներքևում": "FOOTER — bottom of every page", "Կրկնակի սեղմեք՝ կարգավորելու": "Double-click to set up", "Ընտրեք սովորական տեքստ": "Select plain text", "Ինդեքսի անվանումը": "Field name", "Աղյուսակի անվանումը": "Table name", "Տողեր x Սյուներ": "Rows x Columns", "Նախ սեղմեք աղյուսակի վանդակի մեջ": "First click inside a table cell", "Անվանումը": "Name", "Օգտագործվել է": "Used", "Փակել": "Close"};
+const tr=s=>LANG=="English"?EN[s]||s:s;
+const send=(type,d)=>parent.postMessage({isStreamlitMessage:true,type,...d},"*"),$=i=>document.getElementById(i),E=$("e"),HD=$("h"),B=$("b"),FT=$("f");
+let F={},doc=null,added=[],drag=null,open=null,timer;
+const uid=()=>"i"+Date.now().toString(36)+Math.floor(Math.random()*999);
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const label=f=>(f.kind=="table"?"":"")+f.name;
+const show=f=>f.kind!="table"&&f.source!="sql"&&f.default?f.name+": "+f.default.slice(0,40):label(f);
+const chip=id=>`<span data-field="${id}" contenteditable="false" draggable="true">${esc(show(F[id]))}</span>`;
+function fix(){E.querySelectorAll("[data-field]").forEach(s=>{const f=F[s.dataset.field];s.contentEditable="false";s.draggable=true;if(f){s.textContent=show(f);s.className=f.kind=="table"?"tb":""}s.title=tr("Կրկնակի սեղմեք՝ կարգավորելու")})}
+function push(){fix();palette();send("streamlit:setComponentValue",{value:{doc,html:B.innerHTML,header:HD.innerHTML,footer:FT.innerHTML,added,open},dataType:"json"})}
+function save(){clearTimeout(timer);timer=setTimeout(push,300)}
+function add(f){const same=Object.keys(F).find(k=>F[k].name==f.name&&F[k].kind==f.kind);if(same)return same;const id=uid();F[id]=f;added.push({id,...f});palette();return id}
+const put=h=>{if(!node()?.closest(".z")){B.focus();const s=getSelection();s.selectAllChildren(B);s.collapseToEnd()}else node().closest(".z")?.focus();document.execCommand("insertHTML",false,h);save()};
+const node=()=>{const n=getSelection().anchorNode;return n&&E.contains(n)?(n.nodeType==3?n.parentElement:n):null};
+function fromSelection(){const s=getSelection(),text=s.toString().trim();if(!node()||node().closest("[data-field]")||(s.rangeCount&&s.getRangeAt(0).cloneContents().querySelector("[data-field]")))return alert(tr("Ընտրեք սովորական տեքստ"));
+ let name="";const r=s.getRangeAt(0),b=r.cloneRange();b.setStart(node().closest("p,div,td,li,h1,h2")||E,0);
+ const before=b.toString().replace(/[\s:՝.՛_-]+$/,"").split(/[,։\n]/).pop().trim();name=before.split(/\s+/).slice(-4).join(" ")||text||"Ինդեքս";
+ name=prompt(tr("Ինդեքսի անվանումը"),name);if(name)put(chip(add({name,kind:"text",default:text})))}
+function tableIndex(){const t=node()&&node().closest("table");const name=prompt(tr("Աղյուսակի անվանումը"),"Աղյուսակ "+(Object.keys(F).length+1));if(!name)return;
+ const all=t?[...t.rows].map(r=>[...r.cells].map(c=>c.innerText.trim())):[["Սյուն 1","Սյուն 2"],["",""]];
+ const id=add({name,kind:"table",columns:all[0],rows:all.slice(1)});
+ if(t){const p=document.createElement("p");p.innerHTML=chip(id);t.replaceWith(p);save()}else put("<p>"+chip(id)+"</p>")}
+for(const [l,c,a] of [["B","bold"],["I","italic"],["U","underline"],["H1","formatBlock","h1"],["H2","formatBlock","h2"],["¶","formatBlock","p"],["• List","insertUnorderedList"],["Left","justifyLeft"],["Center","justifyCenter"],["Right","justifyRight"],["Undo","undo"],["Redo","redo"],["＋ Ինդեքս",fromSelection],["Աղյուսակ",tableIndex]]){
+ const b=document.createElement("button");b.textContent=b.dataset.hy=l;b.onmousedown=e=>{e.preventDefault();typeof c=="function"?c():(document.execCommand(c,false,a),save())};$("bar").append(b)}
+let lib=[],forms=[],codes={};
+const cell=()=>node()&&node().closest("td");
+function newTable(){const m=(prompt(tr("Տողեր x Սյուներ"),"3x3")||"").match(/(\d+)\D+(\d+)/);if(m)put(`<table><tbody>${("<tr>"+"<td><br></td>".repeat(Math.min(+m[2],12))+"</tr>").repeat(Math.min(+m[1],100))}</tbody></table><p><br></p>`)}
+function grow(what){const c=cell();if(!c)return alert(tr("Նախ սեղմեք աղյուսակի վանդակի մեջ"));const row=c.parentElement,all=[...c.closest("table").rows],i=c.cellIndex;
+ if(what=="row"){const n=row.cloneNode(true);[...n.cells].forEach(x=>x.innerHTML="<br>");row.after(n)}
+ else if(what=="col")all.forEach(r=>r.insertCell(i+1).innerHTML="<br>");
+ else if(what=="delrow")row.remove();else all.forEach(r=>r.cells[i]&&r.deleteCell(i));save()}
+function nest(f){const box=document.createElement("div");box.innerHTML=f.html;
+ box.querySelectorAll("[data-field]").forEach(el=>{const d={...f.fields[el.dataset.field]};if(!d.name)return el.remove();delete d.id;if(d.kind=="table")d.name+=" ("+f.name.split("__").pop()+")";el.outerHTML=chip(add(d))});
+ return box.innerHTML+"<p><br></p>"}
+for(const [l,a] of [["⊞ Նոր աղյուսակ",newTable],["+ Տող",()=>grow("row")],["+ Սյուն",()=>grow("col")],["− Տող",()=>grow("delrow")],["− Սյուն",()=>grow("delcol")]]){
+ const b=document.createElement("button");b.textContent=b.dataset.hy=l;b.onmousedown=e=>{e.preventDefault();a()};$("bar").append(b)}
+$("q").oninput=()=>palette();
+const hit=name=>{const q=$("q").value.trim().toLowerCase().replace(/^#/,"");return !q||(/^\d+$/.test(q)?codes[name]==q:name.toLowerCase().includes(q))};
+function tag(x,name){if(codes[name])x.prepend(Object.assign(document.createElement("span"),{className:"no",textContent:codes[name]}));return x}
+const ix=(name,kind="text",d="")=>chip(add({name,kind,default:d}));
+const P=(t,a)=>`<p${a?` style="text-align:${a}"`:""}>${t}</p>`;
+const BLOCKS=[["Վերնագիր էջի (header)",HD,()=>P("<b>"+ix("Բանկ","text","«Բանկ» ՓԲԸ")+"</b>","right")+P(ix("Ամսաթիվ","date","today"),"right")+P("________________________________________")],
+["Ստորին մաս (footer)",FT,()=>P("________________________________________")+P(ix("Հասցե","text","ք. Երևան")+" · "+ix("Հեռախոս"),"center")],
+["Ստորագրություն","",()=>P(ix("Պաշտոն","text","Տնօրեն")+" ______________ "+ix("Ստորագրող"))],
+["Կնիքի տեղ","",()=>P("Կ.Տ.","right")],
+["Ｔ Վերնագիր","",()=>`<h2 style="text-align:center">Տեղեկանք</h2>`],
+["Ամսաթիվ","",()=>P(ix("Ամսաթիվ","date","today"),"right")],
+["Հասցեատեր","",()=>P("Ում՝ "+ix("Հասցեատեր"),"right")],
+["― Գիծ","",()=>P("________________________________________")]];
+const KEYS=["header","footer","signature","stamp","title","date","recipient","line"];
+BLOCKS.forEach((b,i)=>{b[3]=KEYS[i];b[0]=b[0].replace(/ \((header|footer)\)/,"")});
+function expand(){const walk=document.createTreeWalker(E,NodeFilter.SHOW_TEXT),nodes=[];let n;
+ E.querySelectorAll("[data-field]").forEach(s=>{const f=F[s.dataset.field];if(f&&KEYS.includes(f.name)&&!f.default&&f.source!="sql")s.replaceWith(`{{${f.name}}}`)});E.normalize();
+ while(n=walk.nextNode())nodes.push(n);
+ let done=false;
+ for(const t of nodes){const m=t.data.match(new RegExp("\\{\\{\\s*("+KEYS.join("|")+")\\s*\\}\\}","i"));if(!m)continue;
+  const [,pos,make,key]=BLOCKS.find(b=>b[3]==m[1].toLowerCase()),box=document.createElement("div");box.innerHTML=make();
+  const zone=t.parentElement.closest(".z");let host=t;while(host.parentNode!=zone)host=host.parentNode;
+  t.data=t.data.replace(m[0],"");
+  if(pos)pos.append(...box.childNodes);else host.after(...box.childNodes);
+  if(!host.textContent.trim()&&!(host.querySelector&&host.querySelector("[data-field],table")))host.remove();done=true}
+ if(done){save();expand()}}
+function block([,pos,make],click){const h=make();if(pos||click){(pos||B).insertAdjacentHTML("beforeend",h);save()}else put(h)}
+function item(text,cls,d){const x=document.createElement("div");x.className="i "+cls;x.textContent=text;x.draggable=true;x.ondragstart=()=>drag=d;if(d.id)x.ondblclick=()=>{open={id:d.id,n:uid()};push()};return x}
+function grid(){const g=document.createElement("div");g.className="blocks";g.append(...BLOCKS.map(b=>{const x=item(tr(b[0]),"f",{block:b});x.append(Object.assign(document.createElement("code"),{textContent:`{{${b[3]}}}`}));x.onclick=()=>block(b,true);return x}));return g}
+let uses={};
+const inDoc=id=>!!E.querySelector(`[data-field="${id}"]`);
+const head=t=>Object.assign(document.createElement("h4"),{textContent:t});
+const byUse=(a,b)=>(codes[a.name]||0)-(codes[b.name]||0);
+// every index NOT in this page right now (a cut one comes back here)
+function pool(){const all=new Map(lib.map(f=>[f.name,f]));Object.entries(F).forEach(([id,f])=>inDoc(id)?all.delete(f.name):all.set(f.name,f));return [...all.values()].sort(byUse)}
+function palette(){const here=Object.entries(F).filter(([id,f])=>inDoc(id)&&hit(f.name)),found=pool().filter(f=>hit(f.name)),list=$("q").value.trim()?found:found.slice(0,30);
+ $("p").replaceChildren(head(tr("Բլոկներ")),grid(),
+ ...(here.length?[head(tr("Այս ձևում")),...here.map(([id,f])=>tag(item(label(f),f.kind=="table"?"tb":"",{id}),f.name))]:[]),
+ head(tr($("q").value.trim()?"Գտնված":"Ամենաշատ օգտագործվող")),...list.map(f=>tag(item(label(f),"",{lib:f}),f.name)),
+ ...(forms.length?[head(tr("Իմ ձևերը")),...forms.filter(f=>hit(f.name)).map(f=>{const x=item(""+f.name.split("__").pop(),"f",{sub:f});x.onclick=()=>put(nest(f));return x})]:[]))}
+function showAll(){const box=$("all");if(box.style.display=="block")return box.style.display="none";
+ const rows=[...new Map([...pool(),...Object.values(F)].map(f=>[f.name,f])).values()].sort((a,b)=>(codes[a.name]||0)-(codes[b.name]||0));
+ const table=document.createElement("table");table.innerHTML="<tr><th>№</th><th>"+tr("Անվանումը")+"</th><th>"+tr("Օգտագործվել է")+"</th></tr>";
+ for(const f of rows){const tr=table.insertRow();for(const v of [codes[f.name]||"",label(f),uses[f.name]||0])tr.insertCell().textContent=v;
+  tr.onmousedown=e=>e.preventDefault();tr.onclick=()=>{box.style.display="none";put(chip(add({...f})))}}
+ const x=Object.assign(document.createElement("button"),{textContent:tr("Փակել"),onclick:()=>box.style.display="none"});
+ box.replaceChildren(x,table);box.style.display="block"}
+$("showall").onmousedown=e=>e.preventDefault();$("showall").onclick=showAll;
+E.addEventListener("dragstart",e=>{const t=e.target.closest&&e.target.closest("[data-field]");drag=t?{id:t.dataset.field,el:t}:null});
+E.addEventListener("dragover",e=>e.preventDefault());
+E.addEventListener("drop",e=>{if(!drag)return;e.preventDefault();let r;
+ if(document.caretRangeFromPoint)r=document.caretRangeFromPoint(e.clientX,e.clientY);else{const p=document.caretPositionFromPoint(e.clientX,e.clientY);r=document.createRange();r.setStart(p.offsetNode,p.offset)}
+ const inside=(r.startContainer.nodeType==3?r.startContainer.parentElement:r.startContainer).closest("[data-field]");
+ if(inside){if(inside==drag.el)return;r.setStartAfter(inside)}r.collapse(true);
+ if(drag.el)drag.el.remove();const s=getSelection();s.removeAllRanges();s.addRange(r);
+ if(drag.sub)put(nest(drag.sub));else if(drag.block)block(drag.block);else if(drag.html!==undefined)put(drag.html);else{const id=drag.id||add({...drag.lib});put(chip(id))}drag=null});
+E.addEventListener("dblclick",e=>{const t=e.target.closest("[data-field]");if(t){open={id:t.dataset.field,n:uid()};push()}});
+E.addEventListener("keyup",save);E.addEventListener("input",save);
+// typed or imported {{name}} becomes an index
+function convert(){if(/\{\{[^{}]+\}\}/.test(E.textContent)||Object.values(F).some(f=>KEYS.includes(f.name)))expand();if(/\{\{[^{}]+\}\}/.test(E.textContent))E.normalize();const walk=document.createTreeWalker(E,NodeFilter.SHOW_TEXT),found=[];let n;
+ while(n=walk.nextNode())if(/\{\{[^{}]+\}\}/.test(n.data)&&!n.parentElement.closest("[data-field]"))found.push(n);
+ for(const t of found){const box=document.createElement("span");
+  box.innerHTML=esc(t.data).replace(/\{\{([^{}]+)\}\}/g,(all,x)=>{let name=x.trim();if(/:\s*\D{0,2}\d+$/.test(name))return all;if(/^\d+$/.test(name)){name=Object.keys(codes).find(k=>codes[k]==name);if(!name)return all}
+   const id=Object.keys(F).find(k=>F[k].name==name)||add({...(lib.find(v=>v.name==name)||{name,kind:"text",default:""})});return chip(id)});
+  const parts=[...box.childNodes],last=parts[parts.length-1];t.replaceWith(...parts);
+  const s=getSelection();s.removeAllRanges();const r=document.createRange();r.setStartAfter(last);s.addRange(r)}
+ if(found.length){fix();save()}}
+E.addEventListener("input",convert);
+// scroll the page while dragging near its top or bottom
+E.addEventListener("dragover",e=>{const r=E.getBoundingClientRect();if(e.clientY<r.top+70)E.scrollTop-=18;else if(e.clientY>r.bottom-70)E.scrollTop+=18});
+// the whole editor fits the screen: toolbar and left list stay, only the form scrolls
+const size=()=>{let h=800;try{h=parent.innerHeight}catch{}document.body.style.setProperty("--h",Math.max(340,h-270-$("bar").offsetHeight)+"px");send("streamlit:setFrameHeight",{height:document.body.scrollHeight+6})};
+let zoom=1;
+for(const [l,d] of [["Zoom −",-.1],["Zoom +",.1]]){const b=document.createElement("button");b.textContent=l;b.onclick=()=>{zoom=Math.min(1.6,Math.max(.6,zoom+d));[HD,B,FT].forEach(x=>x.style.zoom=zoom)};$("bar").append(b)}
+function relabel(){document.querySelectorAll("[data-hy]").forEach(b=>b.textContent=tr(b.dataset.hy));
+ $("showall").textContent=tr("Բոլոր ինդեքսները");$("q").placeholder=tr("Անուն կամ համար…");
+ const caps=["HEADER — ամեն էջի վերևում","ՀԻՄՆԱԿԱՆ ՏԵՔՍՏ","FOOTER — ամեն էջի ներքևում"];document.querySelectorAll(".cap").forEach((c,i)=>c.textContent=tr(caps[i]));
+ document.body.style.setProperty("--ph",JSON.stringify(tr("Գրեք այստեղ կամ քաշեք բլոկ…")))}
+addEventListener("message",e=>{if(e.data.type!="streamlit:render")return;const a=e.data.args;LANG=a.lang;relabel();codes=a.codes||{};uses=a.uses||{};document.body.classList.toggle("dark",e.data.theme?.base=="dark");
+ if(doc!==a.doc){doc=a.doc;added=[];open=null;B.innerHTML=a.html;HD.innerHTML=a.header;FT.innerHTML=a.footer}F=Object.assign(Object.fromEntries(added.map(x=>[x.id,x])),a.fields);lib=a.library.filter(v=>!Object.values(F).some(f=>f.name==v.name));forms=a.forms;palette();fix();convert();size()});
+send("streamlit:componentReady",{apiVersion:1});
+</script>   

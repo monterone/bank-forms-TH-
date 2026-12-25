@@ -1,0 +1,8 @@
+{
+  "account": {
+    "name": "Example account document",
+    "procedure": "EXAMPLE_ACCOUNT_PACKAGE.CUR_BODY",
+    "input_label": "Account number",
+    "input_type": "text"
+  }
+}

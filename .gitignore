@@ -8,6 +8,7 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+.aider*
 
 # Graphify output (rebuild with: graphify extract . --code-only)
 graphify-out/
@@ -18,3 +19,10 @@ backups/
 *.zip
 .DS_Store
 *Zone.Identifier
+
+# files moved away by update.py, and the app's data
+_old/
+storage/
+reports.json
+
+.venv*/

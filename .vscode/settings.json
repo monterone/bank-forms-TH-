@@ -1,1 +1,9 @@
-{ "files.associations": { "*.sql": "sql" } }
+{
+  "files.associations": { "*.sql": "sql" },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "pyproject.toml": "uv.lock, .gitignore, .env",
+    "README.md": "fake_client.csv, reports.example.json"
+  }
+}
