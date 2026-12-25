@@ -188,7 +188,10 @@ def ingest(files: list[tuple[str, bytes]]):
     everyone = records + [{**row, "file": t} for t in dict.fromkeys(tables) if t not in ("form_data", "form_rows", "persons") for row in sql_box.read_all(t)]
     if everyone:
         changed = remember(everyone)
-        tables.insert(0, "persons")
+        # Forms without a customer ID, name or account can produce no person rows.
+        # In that case upsert leaves the persons table absent on a fresh database.
+        if "persons" in sql_box.tables():
+            tables.insert(0, "persons")
         if changed:
             bad.append(f"persons: {changed} արժեք փոխվեց նորով (ստուգեք)")
     return tables, len(records), names, bad

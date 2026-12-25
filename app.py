@@ -360,6 +360,10 @@ with data:
             st.rerun()
     if "added" in ss:
         new_tables, count, names, bad = ss.added
+        # Results can outlive their tables in session state (e.g. after an older import).
+        if new_tables:
+            available = set(sql_box.tables())
+            new_tables = [name for name in new_tables if name in available]
         if new_tables:
             st.success(tr("Ավելացվեց. ձևեր՝ {}, ինդեքսներ՝ {}").format(count, ', '.join(names) or '—'))
         for problem in bad[:10]:

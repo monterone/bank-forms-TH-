@@ -48,9 +48,12 @@ def test_large_rtf_ingest(zipped):
         data, name = archive((name, data)), "large.zip"
     tables, count, _, errors = forms_zip.ingest([(name, data)])
     assert count == 1
-    assert "form_data" in tables
+    assert tables == ["form_data"]
     assert errors == []
     assert sql_box.read_all("form_data")[0]["file"] == "large"
+    # The Data / SQL screen must be able to query every returned table.
+    for table in tables:
+        sql_box.run(f"SELECT * FROM {sql_box.quote(table)}")
 
 
 @pytest.mark.parametrize("as_data", [False, True])
@@ -122,3 +125,33 @@ def test_invalid_zip_error():
     count, errors = forms_zip.load(b"invalid archive", "invalid.zip")
     assert count == 0 and len(errors) == 1
     assert "invalid.zip" in errors[0] and "BadZipFile" in errors[0]
+
+
+
+@pytest.mark.parametrize("filename,content,expected", [
+    ("phone_only.txt", b"Phone: 0123456789", "form_data"),
+    ("phone_only.csv", b"phone,address\n0123456789,Example street\n", "phone_only"),
+])
+def test_ingest_without_customer_does_not_return_missing_persons_table(filename, content, expected):
+    tables, _, _, errors = forms_zip.ingest([(filename, content)])
+    assert errors == []
+    assert tables == [expected]
+    assert "persons" not in sql_box.tables()
+    for table in tables:
+        _, rows = sql_box.run(f"SELECT * FROM {sql_box.quote(table)}")
+        assert rows
+
+
+def test_ingest_with_customer_keeps_person_preview():
+    tables, _, _, errors = forms_zip.ingest([("client.csv", b"id,name\n1,Example\n")])
+    assert errors == []
+    assert "persons" in tables
+    _, rows = sql_box.run('SELECT * FROM "persons"')
+    assert rows
+
+    # A later form without customer fields must not remove existing people.
+    tables, _, _, errors = forms_zip.ingest([("phone_only.txt", b"Phone: 0123456789")])
+    assert errors == []
+    assert sql_box.run('SELECT * FROM "persons"')[1] == rows
+    for table in tables:
+        sql_box.run(f"SELECT * FROM {sql_box.quote(table)}")
