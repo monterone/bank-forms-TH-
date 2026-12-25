@@ -37,6 +37,12 @@ The first run installs everything.
 Import old RTF/DOCX forms, place fields, fill them, export to DOCX, RTF or PDF.
 Switch Armenian / English at the top of the sidebar.
 
+Imports support documents and CSV data up to 50 MiB per file. ZIP uploads may
+be up to 200 MiB, with up to 200 MiB of extracted supported files and the first
+3,000 archive entries processed. Unsupported entries are ignored. Invalid or
+oversized files are reported by name and reason; other valid ZIP members can
+still be imported.
+
 ## Tests
     uv run pytest
 

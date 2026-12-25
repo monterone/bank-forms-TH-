@@ -53,6 +53,7 @@ EN = {
     "Մաքրել բոլոր ընտրված ֆայլերը": "Clear all selected files",
     "Բեռնել": "Upload",
     "Բեռնվեց՝ {}": "Uploaded: {}",
+    "Մեկ ֆայլ՝ մինչև 50 ՄիԲ, ZIP՝ մինչև 200 ՄիԲ։": "One file: up to 50 MiB; ZIP: up to 200 MiB.",
     "Չկարդացվեց՝ ": "Could not read: ",
     "Փնտրել ZIP-ի ձևերում": "Search imported forms",
     "Թղթապանակ": "Folder",

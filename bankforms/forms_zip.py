@@ -7,6 +7,63 @@ from . import core, legacy_rtf, sql_box
 
 INBOX = Path(__file__).parents[1] / "storage" / "inbox"
 
+
+MIB = 1024 * 1024
+MAX_DOCUMENT_BYTES = 50 * MIB
+MAX_ARCHIVE_BYTES = 200 * MIB
+MAX_ARCHIVE_EXPANDED_BYTES = 200 * MIB
+MAX_ARCHIVE_ENTRIES = 3000
+FORM_EXTENSIONS = {".rtf", ".docx", ".txt", ".html", ".htm"}
+
+
+def _check_size(size: int, limit: int) -> None:
+    if size > limit:
+        raise ValueError(f"File size {size / MIB:.2f} MiB exceeds the {limit / MIB:g} MiB limit")
+
+
+def upload_files(name: str, data: bytes, extensions: set[str], bad: list[str]):
+    """Yield supported documents from one upload; report bad ZIP members individually."""
+    ext = Path(name).suffix.lower()
+    if ext != ".zip":
+        try:
+            if ext not in extensions:
+                raise ValueError(f"Unsupported file type: {ext or '(none)'}")
+            _check_size(len(data), MAX_DOCUMENT_BYTES)
+        except ValueError as exc:
+            bad.append(f"{name}: {exc}")
+        else:
+            yield name, data, name
+        return
+
+    try:
+        _check_size(len(data), MAX_ARCHIVE_BYTES)
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            entries = archive.infolist()
+            if len(entries) > MAX_ARCHIVE_ENTRIES:
+                bad.append(f"{name}: only the first {MAX_ARCHIVE_ENTRIES} ZIP entries will be processed")
+            total, supported = 0, 0
+            for info in entries[:MAX_ARCHIVE_ENTRIES]:
+                if info.is_dir() or Path(info.filename).suffix.lower() not in extensions:
+                    continue
+                supported += 1
+                label = f"{name} / {info.filename}"
+                try:
+                    _check_size(info.file_size, MAX_DOCUMENT_BYTES)
+                    if total + info.file_size > MAX_ARCHIVE_EXPANDED_BYTES:
+                        raise ValueError(f"ZIP expanded size exceeds the {MAX_ARCHIVE_EXPANDED_BYTES / MIB:g} MiB limit")
+                    total += info.file_size
+                    content = archive.read(info)
+                    _check_size(len(content), MAX_DOCUMENT_BYTES)
+                except Exception as exc:
+                    bad.append(f"{label}: {type(exc).__name__}: {exc}")
+                    continue
+                yield info.filename, content, label
+            if not supported:
+                bad.append(f"{name}: no supported files found in ZIP")
+    except Exception as exc:
+        bad.append(f"{name}: {type(exc).__name__}: {exc}")
+
+
 def docx_html(data: bytes) -> str:
     out = ""
     for block in Document(io.BytesIO(data)).iter_inner_content():
@@ -26,28 +83,18 @@ def to_html(name: str, data: bytes) -> str:
     return text if ext in ("html", "htm") else "".join(f"<p>{html.escape(legacy_rtf.fix_text(l))}</p>" for l in text.splitlines())
 
 def load(data: bytes, filename: str = "forms.zip") -> tuple[int, list[str]]:
-    if not filename.lower().endswith(".zip"):     # one RTF/DOCX: treat it as a ZIP of one
-        one = io.BytesIO()
-        with zipfile.ZipFile(one, "w") as z:
-            z.writestr(filename, data)
-        data = one.getvalue()
     INBOX.mkdir(parents=True, exist_ok=True)
     done, bad, seen = 0, [], known_forms()
-    with zipfile.ZipFile(io.BytesIO(data)) as z:
-        for info in z.infolist()[:3000]:
-            path = Path(info.filename)
-            if info.is_dir() or path.suffix.lower() not in (".rtf", ".docx", ".txt", ".html", ".htm"):
-                continue
-            try:
-                if info.file_size > 5_000_000:
-                    raise ValueError("too big")
-                name = re.sub(r"[^\w -]", "_", path.stem)[:80]
-                n = 2
-                while (INBOX / f"{name}.html").exists():
-                    name, n = f"{name.rsplit('_v', 1)[0]}_v{n}", n + 1
-                done += keep(name, core.clean(to_html(path.name, z.read(info))), seen)
-            except Exception:
-                bad.append(info.filename)
+    for member_name, content, label in upload_files(filename, data, FORM_EXTENSIONS, bad):
+        path = Path(member_name)
+        try:
+            name = re.sub(r"[^\w -]", "_", path.stem)[:80]
+            n = 2
+            while (INBOX / f"{name}.html").exists():
+                name, n = f"{name.rsplit('_v', 1)[0]}_v{n}", n + 1
+            done += keep(name, core.clean(to_html(path.name, content)), seen)
+        except Exception as exc:
+            bad.append(f"{label}: {type(exc).__name__}: {exc}")
     return done, bad
 
 MARK = re.compile(r"\{\{([^{}]+)\}\}|\b(\d{2}\.\d{2}\.\d{4})\b|\b(\d{10,16})\b")
@@ -114,16 +161,9 @@ def ingest(files: list[tuple[str, bytes]]):
     def one(name: str, data: bytes):
         path = Path(name)
         ext = path.suffix.lower()
-        if len(data) > 5_000_000:
-            raise ValueError("too big")
-        if ext == ".zip":
-            with zipfile.ZipFile(io.BytesIO(data)) as z:
-                for info in z.infolist()[:3000]:
-                    if not info.is_dir() and info.file_size <= 5_000_000 and not info.filename.lower().endswith(".zip"):
-                        one(info.filename, z.read(info))
-        elif ext == ".csv":
+        if ext == ".csv":
             tables.append(sql_box.add_csv(path.stem, data))
-        elif ext in (".rtf", ".docx", ".txt", ".html", ".htm"):
+        elif ext in FORM_EXTENSIONS:
             stem = "__".join(re.sub(r"[^\w -]", "_", x) for x in path.with_suffix("").parts)[-80:]
             body = core.clean(to_html(path.name, data))
             keep(stem, body, seen)
@@ -134,10 +174,11 @@ def ingest(files: list[tuple[str, bytes]]):
                     lines.extend({"file": stem, **{c or f"column {i + 1}": v for i, (c, v) in enumerate(zip(f.columns, r))}} for r in f.rows)
 
     for name, data in files:
-        try:
-            one(name, data)
-        except Exception as e:
-            bad.append(f"{name}: {e}")
+        for member_name, content, label in upload_files(name, data, FORM_EXTENSIONS | {".csv"}, bad):
+            try:
+                one(member_name, content)
+            except Exception as exc:
+                bad.append(f"{label}: {type(exc).__name__}: {exc}")
     for table, rows in (("form_data", records), ("form_rows", lines)):
         if rows:
             sql_box.upsert(table, rows)

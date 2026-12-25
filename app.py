@@ -149,6 +149,7 @@ with st.sidebar:
     with st.expander(tr("Հին ձևերի ներմուծում")):
         folder = st.file_uploader(tr("Ամբողջ թղթապանակ"), type=["zip", "rtf", "docx", "txt", "html", "htm"], accept_multiple_files="directory", key=f"side_folder{ss.upload_n}")
         files = st.file_uploader(tr("Ֆայլեր կամ ZIP"), type=["zip", "rtf", "docx", "txt", "html", "htm"], accept_multiple_files=True, key=f"side_files{ss.upload_n}")
+        st.caption(tr("Մեկ ֆայլ՝ մինչև 50 ՄիԲ, ZIP՝ մինչև 200 ՄիԲ։"))
         if len(folder or []) + len(files or []) >= 3:
             st.button(tr("Մաքրել բոլոր ընտրված ֆայլերը"), on_click=clear_files, key="clear_side")
         if (folder or files) and st.button(tr("Բեռնել"), type="primary"):
@@ -157,11 +158,12 @@ with st.sidebar:
                 try:
                     count, failed = forms_zip.load(item.getvalue(), Path(item.name).name)
                     done, bad = done + count, bad + failed
-                except Exception:
-                    bad.append(item.name)
-            st.success(tr("Բեռնվեց՝ {}").format(done))
-            if bad:
-                st.warning(tr("Չկարդացվեց՝ ") + ", ".join(bad[:10]))
+                except Exception as exc:
+                    bad.append(f"{item.name}: {type(exc).__name__}: {exc}")
+            if done or not bad:
+                st.success(tr("Բեռնվեց՝ {}").format(done))
+            for problem in bad[:10]:
+                st.warning(problem)
         search = st.text_input(tr("Փնտրել ZIP-ի ձևերում"))
         inbox = sorted(p for p in forms_zip.INBOX.glob("*.html") if search.lower() in p.stem.lower())
         folders = sorted({p.stem.rsplit("__", 1)[0] for p in inbox if "__" in p.stem})
@@ -341,15 +343,21 @@ with preview:
 
 with data:
     st.subheader(tr("Ավելացնել տվյալներ"))
-    kinds = ["csv", "rtf", "docx", "txt", "html", "zip"]
+    kinds = ["csv", "rtf", "docx", "txt", "html", "htm", "zip"]
     a, b = st.columns(2)
     in_folder = a.file_uploader(tr("Թղթապանակ"), type=kinds, accept_multiple_files="directory", key=f"data_folder{ss.upload_n}")
     in_files = b.file_uploader(tr("Ֆայլեր (CSV, RTF, ZIP…)"), type=kinds, accept_multiple_files=True, key=f"data_files{ss.upload_n}")
+    st.caption(tr("Մեկ ֆայլ՝ մինչև 50 ՄիԲ, ZIP՝ մինչև 200 ՄիԲ։"))
     if len(in_folder or []) + len(in_files or []) >= 3:
         st.button(tr("Մաքրել բոլոր ընտրված ֆայլերը"), on_click=clear_files)
     if st.button(tr("Ավելացնել"), type="primary", disabled=not (in_folder or in_files)):
-        ss.added = forms_zip.ingest([(x.name, x.getvalue()) for x in [*(in_folder or []), *(in_files or [])]])
-        st.rerun()
+        ss.pop("added", None)
+        try:
+            ss.added = forms_zip.ingest([(x.name, x.getvalue()) for x in [*(in_folder or []), *(in_files or [])]])
+        except Exception as exc:
+            st.error(f"{tr('Չկարդացվեց՝ ')}{type(exc).__name__}: {exc}")
+        else:
+            st.rerun()
     if "added" in ss:
         new_tables, count, names, bad = ss.added
         if new_tables:

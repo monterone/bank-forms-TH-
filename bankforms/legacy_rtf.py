@@ -39,6 +39,7 @@ def _parse_rtf_direct(text):
             blocks.append(list(current_table))
             current_table.clear()
 
+    control_word = re.compile(r"([a-zA-Z]+)(-?\d+)? ?")
     i, n = 0, len(text)
     uc_skip = 1
 
@@ -72,10 +73,10 @@ def _parse_rtf_direct(text):
                 skip_stack[-1] = True
                 i += 1
             else:
-                m = re.match(r"([a-zA-Z]+)(-?\d+)? ?", text[i:])
+                m = control_word.match(text, i)
                 if m:
                     word, arg = m.group(1), m.group(2)
-                    i += m.end()
+                    i = m.end()
                     if word in skip_dest:
                         skip_stack[-1] = True
                     elif not skip_stack[-1]:
